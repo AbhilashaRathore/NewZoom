@@ -1,4 +1,6 @@
 import express from "express";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { createServer } from "node:http";
 
 import { Server } from "socket.io";
@@ -20,6 +22,29 @@ app.use(express.json({ limit: "40kb" }));
 app.use(express.urlencoded({ limit: "40kb", extended: true }));
 
 app.use("/api/v1/users", userRoutes);
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const frontendBuildPath = path.resolve(
+    __dirname,
+    "../../frontend/build"
+);
+
+app.use(express.static(frontendBuildPath));
+
+app.get("*", (req, res, next) => {
+    if (req.path.startsWith("/api/")) {
+        return next();
+    }
+
+    res.sendFile(
+        path.join(frontendBuildPath, "index.html"),
+        (err) => {
+            if (err) next(err);
+        }
+    );
+});
+
 
 const start = async () => {
     app.set("mongo_user")
